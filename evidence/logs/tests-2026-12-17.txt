@@ -1,0 +1,6 @@
+Automatic test suite `t` on ops01, 2026-12-17 08:48 UTC (after the idempotence fixes)
+passed=22 failed=1
+FAIL T33 offsite copy in S3 (aws s3 ls)   <- expected: AWS Learner Lab keys were removed and the lab session was ended
+Full file on ops01: ~/evidence/tests-20261217-0848.txt
+Status after reboot: grafana, prometheus, node-exporter up; shop-app and shop-db healthy; 4 Prometheus targets up;
+/health -> {"database":"up","status":"ok"}

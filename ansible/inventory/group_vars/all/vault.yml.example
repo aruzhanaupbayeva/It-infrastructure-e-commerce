@@ -1,0 +1,9 @@
+# TEMPLATE ONLY - no real secrets here.
+# Create the real file on ops01, in the ansible/ folder:
+#   cp inventory/group_vars/all/vault.yml.example inventory/group_vars/all/vault.yml
+#   (put three DIFFERENT values made with: openssl rand -hex 20)
+#   ansible-vault encrypt inventory/group_vars/all/vault.yml     # the Vault password is shared privately
+# The encrypted file may be committed. The Vault password must never be committed.
+vault_shop_db_password: "CHANGE_ME"
+vault_shop_admin_token: "CHANGE_ME"
+vault_grafana_admin_password: "CHANGE_ME"

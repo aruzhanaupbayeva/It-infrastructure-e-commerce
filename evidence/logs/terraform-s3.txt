@@ -1,0 +1,9 @@
+Terraform (AWS CloudShell, Terraform 1.9.8, Learner Lab account), summary:
+  terraform init      OK
+  terraform validate  OK ("Success! The configuration is valid.")
+  terraform apply     bucket created, then the AWS provider read of s3:GetBucketObjectLockConfiguration was denied
+                      by an explicit deny in a service control policy (Learner Lab). Not bypassed.
+  Fallback            scripts/create-s3-bucket.sh (AWS CLI) applied the same settings; read back and verified:
+                      Block Public Access all True, AES256, Versioning Enabled, lifecycle 30 days, tags.
+Not stored: terraform.tfstate (never committed), credentials.
+Note: a saved `terraform plan` output is not in this folder yet (see terraform/README.md).

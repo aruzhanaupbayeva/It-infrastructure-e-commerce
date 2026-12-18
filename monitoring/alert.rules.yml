@@ -1,0 +1,33 @@
+groups:
+  - name: shop-alerts
+    rules:
+      - alert: ShopAppDown
+        expr: up{job="shop-app"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations: { summary: "The shop application does not answer on app01" }
+      - alert: NodeDown
+        expr: up{job="node"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "A node exporter is not reachable ({{ $labels.host }})" }
+      - alert: DiskUsageHigh
+        expr: (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}) * 100 > 80
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "Disk usage above 80 percent on {{ $labels.host }}" }
+      - alert: HighErrorRate
+        expr: sum(rate(shop_http_requests_total{status=~"5.."}[5m])) / sum(rate(shop_http_requests_total[5m])) > 0.05
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "More than 5 percent of shop requests fail" }
+      - alert: BackupFailed
+        expr: shop_backup_last_status == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "The last database backup failed" }
+      - alert: BackupTooOld
+        expr: time() - shop_backup_last_success_timestamp_seconds > 90000
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "No successful backup for more than 25 hours (RPO is 24 h)" }

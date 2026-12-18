@@ -1,0 +1,58 @@
+---
+- name: Local backup directory (admins only)
+  ansible.builtin.file:
+    path: /var/backups/shop
+    state: directory
+    owner: root
+    group: shopadmins
+    mode: "0750"
+
+- name: Config directory
+  ansible.builtin.file:
+    path: /etc/shop
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Backup settings
+  ansible.builtin.template:
+    src: backup.env.j2
+    dest: /etc/shop/backup.env
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Backup and restore scripts
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../scripts/{{ item.src }}"
+    dest: "/usr/local/sbin/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - { src: shop-backup.sh, dest: shop-backup }
+    - { src: shop-restore.sh, dest: shop-restore }
+
+- name: Nightly backup (RPO 24 h)
+  ansible.builtin.cron:
+    name: "shop database backup"
+    cron_file: shop-backup
+    user: root
+    minute: "{{ backup_minute }}"
+    hour: "{{ backup_hour }}"
+    job: "/usr/local/sbin/shop-backup >> /var/log/shop-backup.log 2>&1"
+
+- name: Install the AWS CLI from apt (credentials are NOT installed here)
+  ansible.builtin.apt:
+    name: awscli
+    state: present
+  when: install_aws_cli | bool
+
+- name: Root-only directory for AWS settings (credentials are placed by hand, mode 0600)
+  ansible.builtin.file:
+    path: /root/.aws
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"

@@ -1,0 +1,31 @@
+---
+- name: Directory for the textfile collector (backup metrics are written here)
+  ansible.builtin.file:
+    path: /var/lib/node_exporter/textfile
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Directory for the node exporter compose file
+  ansible.builtin.file:
+    path: /opt/node_exporter
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Node exporter compose file
+  ansible.builtin.copy:
+    src: compose.yaml
+    dest: /opt/node_exporter/compose.yaml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Start node exporter
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: /opt/node_exporter
+  register: ne_up
+  changed_when: "'Started' in ne_up.stderr or 'Created' in ne_up.stderr or 'Recreated' in ne_up.stderr"

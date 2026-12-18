@@ -1,0 +1,67 @@
+---
+- name: Grafana password must be a real value
+  ansible.builtin.assert:
+    that:
+      - vault_grafana_admin_password is defined
+      - vault_grafana_admin_password | length >= 12
+      - vault_grafana_admin_password != "CHANGE_ME"
+    fail_msg: "vault.yml is missing, too short or still has CHANGE_ME."
+  no_log: true
+
+- name: Monitoring directories
+  ansible.builtin.file:
+    path: "/opt/monitoring/{{ item }}"
+    state: directory
+    owner: root
+    group: shopadmins
+    mode: "2775"
+  loop: ["", grafana, grafana/provisioning, grafana/dashboards]
+
+- name: Compose file and alert rules
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../monitoring/{{ item }}"
+    dest: "/opt/monitoring/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [compose.yaml, alert.rules.yml]
+  register: mon_files
+
+- name: Grafana provisioning and dashboards
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../monitoring/grafana/"
+    dest: /opt/monitoring/grafana/
+    owner: root
+    group: shopadmins
+    mode: "0644"
+    directory_mode: "2775"
+
+- name: Prometheus config with the real addresses
+  register: prom_cfg
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../../monitoring/prometheus.yml.j2"
+    dest: /opt/monitoring/prometheus.yml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Secret .env for Grafana
+  ansible.builtin.template:
+    src: env.j2
+    dest: /opt/monitoring/.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Start Prometheus and Grafana
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: /opt/monitoring
+  register: mon_up
+  changed_when: "'Started' in mon_up.stderr or 'Created' in mon_up.stderr or 'Recreated' in mon_up.stderr"
+
+- name: Restart Prometheus when its config or rules changed
+  ansible.builtin.command: docker restart prometheus
+  when: (prom_cfg is changed or mon_files is changed) and mon_up is not changed

@@ -1,0 +1,6 @@
+---
+harden_ssh: true
+ufw_rules:
+  - { src: "{{ lab_net }}", port: 22 }
+  - { src: "{{ lab_net }}", port: 8080 }
+  - { src: "{{ ops01_ip }}", port: 9100 }

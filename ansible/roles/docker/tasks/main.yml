@@ -1,0 +1,16 @@
+---
+- name: Install Docker engine and the compose plugin
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose-v2]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Docker runs and starts at boot
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+# The admin user is deliberately NOT added to the "docker" group:
+# that group is equivalent to root. Docker commands go through sudo.

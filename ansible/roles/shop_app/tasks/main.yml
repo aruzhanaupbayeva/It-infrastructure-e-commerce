@@ -1,0 +1,73 @@
+---
+- name: Secrets must be real values (not the template placeholder)
+  ansible.builtin.assert:
+    that:
+      - vault_shop_db_password is defined
+      - vault_shop_db_password | length >= 12
+      - vault_shop_db_password != "CHANGE_ME"
+      - vault_shop_admin_token is defined
+      - vault_shop_admin_token | length >= 12
+      - vault_shop_admin_token != "CHANGE_ME"
+    fail_msg: "vault.yml is missing, too short or still has CHANGE_ME. Run with --ask-vault-pass."
+  no_log: true
+
+- name: Application directories
+  ansible.builtin.file:
+    path: "/opt/shop/{{ item }}"
+    state: directory
+    owner: root
+    group: shopadmins
+    mode: "2775"
+  loop: ["", app, docker]
+
+- name: Application code
+  register: app_code
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../app/"
+    dest: /opt/shop/app/
+    owner: root
+    group: shopadmins
+    mode: "0644"
+    directory_mode: "2775"
+
+- name: Docker files (compose, Dockerfile, init.sql)
+  register: docker_files
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../docker/"
+    dest: /opt/shop/docker/
+    owner: root
+    group: shopadmins
+    mode: "0644"
+    directory_mode: "2775"
+
+- name: Secret .env (only root can read it)
+  ansible.builtin.template:
+    src: env.j2
+    dest: /opt/shop/docker/.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Build the image only when the code or Dockerfile changed
+  ansible.builtin.command:
+    cmd: docker compose build
+    chdir: /opt/shop/docker
+  when: app_code is changed or docker_files is changed
+
+- name: Start the stack (recreates containers only when something changed)
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: /opt/shop/docker
+  register: shop_up
+  changed_when: "'Started' in shop_up.stderr or 'Created' in shop_up.stderr or 'Recreated' in shop_up.stderr"
+
+- name: Wait until the application answers
+  ansible.builtin.uri:
+    url: "http://{{ app01_ip }}:8080/health"
+    status_code: 200
+  register: health
+  retries: 20
+  delay: 3
+  until: health.status == 200

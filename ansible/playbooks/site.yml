@@ -1,0 +1,23 @@
+---
+- name: Base system, firewall and container runtime on all hosts
+  hosts: all
+  become: true
+  roles:
+    - common
+    - hardening
+    - docker
+    - node_exporter
+
+- name: Application host (app01)
+  hosts: app
+  become: true
+  roles:
+    - shop_app
+    - backup
+
+- name: Operations host (ops01)
+  hosts: ops
+  become: true
+  roles:
+    - monitoring
+    - backup_pull

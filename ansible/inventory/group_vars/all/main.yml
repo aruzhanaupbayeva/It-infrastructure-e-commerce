@@ -1,0 +1,21 @@
+---
+# Addresses of the VirtualBox lab (host-only network 192.168.56.0/24, static)
+app01_ip: "192.168.56.104"
+ops01_ip: "192.168.56.105"
+lab_net: "192.168.56.0/24"
+admin_user: vboxuser
+
+team_hosts:
+  - { name: app01, ip: "{{ app01_ip }}" }
+  - { name: ops01, ip: "{{ ops01_ip }}" }
+
+# Backups (RPO 24 h). S3 is optional: empty bucket = local + ops01 copies only.
+backup_hour: "2"
+backup_minute: "0"
+backup_retention_days: 7          # on app01
+backup_pull_retention_days: 14    # on ops01
+backup_s3_bucket: ""              # set by Student C after the bucket exists (name only, not a secret)
+backup_s3_prefix: "app01"
+install_aws_cli: true            # awscli from apt; keys are NOT installed by Ansible (given privately, root-only file)
+
+# Where the admin password for the apps comes from: ansible-vault (inventory/group_vars/all/vault.yml)

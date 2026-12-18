@@ -1,0 +1,61 @@
+# TinyShop on app01. Secrets come from docker/.env (written by Ansible, mode 0600, never in git).
+name: shop
+
+services:
+  db:
+    image: postgres:16.4
+    container_name: shop-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    volumes:
+      - shop_pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [backend]            # internal network: no route to the outside, no published port
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: tinyshop-app:1.0
+    container_name: shop-app
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_NAME: shop
+      DB_USER: shop
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is required}
+    ports:
+      - "${APP_BIND_IP:?APP_BIND_IP is required}:8080:8080"   # host-only address, not 0.0.0.0
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [frontend, backend]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  shop_pgdata:
+    name: shop_pgdata
+
+networks:
+  frontend: {}
+  backend:
+    internal: true

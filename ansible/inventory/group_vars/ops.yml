@@ -1,0 +1,9 @@
+---
+# SSH password login stays on ops01 until the laptop's key is installed there (see docs).
+harden_ssh: false
+ufw_rules:
+  - { src: "{{ lab_net }}", port: 22 }
+  - { src: "{{ lab_net }}", port: 9090 }
+  - { src: "{{ lab_net }}", port: 3000 }
+  # Prometheus runs in a container and reaches the node exporter of ops01 from the Docker bridge
+  - { src: "172.16.0.0/12", port: 9100 }

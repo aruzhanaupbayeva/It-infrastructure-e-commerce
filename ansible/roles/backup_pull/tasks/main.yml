@@ -1,0 +1,35 @@
+---
+- name: Directory for the off-host copy of the backups
+  ansible.builtin.file:
+    path: /opt/backups/app01
+    state: directory
+    owner: "{{ admin_user }}"
+    group: shopadmins
+    mode: "0750"
+
+- name: Pull script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../scripts/pull-backups.sh"
+    dest: /usr/local/bin/shop-pull-backups
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Pull backups from app01 every night, one hour after the backup
+  ansible.builtin.cron:
+    name: "pull shop backups"
+    cron_file: shop-pull-backups
+    user: "{{ admin_user }}"
+    minute: "{{ backup_minute }}"
+    hour: "{{ (backup_hour | int + 1) % 24 }}"
+    job: "KEEP_DAYS={{ backup_pull_retention_days }} /usr/local/bin/shop-pull-backups >> /var/log/shop-pull-backups.log 2>&1"
+
+- name: Log file for the pull job
+  ansible.builtin.file:
+    path: /var/log/shop-pull-backups.log
+    state: touch
+    owner: "{{ admin_user }}"
+    group: shopadmins
+    mode: "0640"
+    modification_time: preserve
+    access_time: preserve
